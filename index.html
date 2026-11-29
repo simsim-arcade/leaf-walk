@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#2a211a">
+  <title>바스락 — 가을 인도 낙엽 밟기</title>
+  <meta name="description" content="가을 인도를 걸으며 낙엽을 밟는 1인칭 산책 게임">
+  <link rel="stylesheet" href="style.css?v=2">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <div id="hud" hidden>
+    <div class="crosshair" id="crosshair" hidden></div>
+    <p class="hint" id="hint">WASD 걷기 · 끌어서 둘러보기 · 클릭으로 꾹 밟기 · Shift 빨리 걷기 · ESC 일시정지</p>
+    <div class="joystick" id="joystick" hidden><i></i></div>
+  </div>
+
+  <section id="intro" class="overlay">
+    <div class="card">
+      <p class="eyebrow">AUTUMN SIDEWALK</p>
+      <h1>바스락</h1>
+      <p class="lede">가을 인도를 걸으며 낙엽을 밟아 보세요.<br>어떤 잎이 제일 바삭할지는 밟아 봐야 알아요.</p>
+      <p class="sound">🎧 소리를 켜고 하면 훨씬 좋아요</p>
+      <button id="startBtn" disabled>불러오는 중…</button>
+    </div>
+  </section>
+
+  <script type="module" src="js/main.js?v=8"></script>
+</body>
+</html>
