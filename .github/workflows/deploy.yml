@@ -1,0 +1,29 @@
+# main 에 push 되면 Vercel 프로덕션으로 배포 (Vercel 무료 플랜은 조직 비공개 저장소 자동 연결이 안 돼서 Actions 로 배포)
+# 필요한 것: 저장소 시크릿 VERCEL_TOKEN
+name: Vercel 배포
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: vercel-production
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_ORG_ID: team_Cw1qZbDzDIqWDpgosZLJlwcS
+      VERCEL_PROJECT_ID: prj_qjmBhy1jQ6Wv291FfksdszEn7qlA
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 배포
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then echo "::warning::VERCEL_TOKEN 시크릿이 없어서 배포를 건너뛰어요"; exit 0; fi
+          npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN"
