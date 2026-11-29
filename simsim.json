@@ -1,0 +1,11 @@
+{
+  "title": "바스락",
+  "description": "가을 길을 걸으며 바삭한 낙엽을 찾아 밟는 1인칭 산책 게임. 점수도 끝도 없어요.",
+  "author": "심심풀이 사장님",
+  "category": "황당",
+  "emoji": "🍂",
+  "thumbnail": "thumbnail.jpg",
+  "flags": { "short": false, "zero": true },
+  "controls": "WASD 걷기 · 끌어서 둘러보기 · 클릭으로 꾹 밟기 / 모바일: 스틱 + 톡",
+  "repo": "https://github.com/simsim-arcade/leaf-walk"
+}

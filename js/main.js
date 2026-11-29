@@ -261,8 +261,7 @@ function frame() {
     }
   }
   updateCamera(dt);
-  renderer.render(scene, window.__debugCam || camera); // __debugCam: 테스트용 3인칭 카메라
+  renderer.render(scene, camera);
 }
 init().catch(error => { console.error(error); startBtn.textContent = '불러오기 실패 — 새로고침해 주세요'; });
 frame();
-window.__leaf = { player, get route() { return route; }, get leaves() { return leaves; }, get ambience() { return ambience; }, get body() { return body; }, wind, THREE }; // 테스트용
