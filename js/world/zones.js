@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { pbr } from '../assets.js';
 import { flatStrip, wallStrip, boxStrip, plazaDisc } from './ribbon.js';
 import { SEG_LEN } from './route.js';
+import { FACADE_STYLES, SHOP_STYLES, facadeMaterial, shopMaterial, rippleNormal } from './facade.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 
@@ -33,6 +34,43 @@ export function createWorldKit(models, quality) {
     stripe: new THREE.MeshStandardMaterial({ color: 0xf1efe8, roughness: 0.7 }),
   };
   M.facade.normalMap = M.curb.normalMap; M.facade.normalScale = new THREE.Vector2(0.4, 0.4);
+  M.yellowLine = new THREE.MeshStandardMaterial({ color: 0xd9a63a, roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -2 });
+  M.rail = new THREE.MeshStandardMaterial({ color: 0x5e4a3a, roughness: 0.8 });
+  M.stone = pbr('curb', { tile: 1.2, color: 0x9d968a });
+  M.hedge = pbr('grass', { tile: 0.8, color: 0x5d7344 });
+  M.water = new THREE.MeshStandardMaterial({
+    color: 0x3f5654, roughness: 0.05, metalness: 0.2, envMapIntensity: 1.25,
+    normalMap: rippleNormal(), normalScale: new THREE.Vector2(0.35, 0.35),
+  });
+  // 건물: 1층 가게 + 위층 창문 / 아파트(1층부터 창문)
+  const SHOPS = SHOP_STYLES.map(st => shopMaterial(st));
+  const FACADES = FACADE_STYLES.map(st => facadeMaterial(st));
+  const FLATS = FACADE_STYLES.map(st => facadeMaterial(st, { floorFrom: 0 }));
+  const pickOf = (seg, list, salt) => list[(seg.id * 7 + salt * 5) % list.length];
+  // 길을 따라 이어지는 건물 벽. facing: +1 = 왼쪽(+o)을 봄, -1 = 오른쪽(-o)을 봄
+  function buildingRow(seg, g, o, facing, { shop = true, h = [9, 18], base = 0, salt = 0 } = {}) {
+    const P = seg.points, H = rand(...h);
+    if (shop) {
+      g.add(wallStrip(P, o, base, 4, pickOf(seg, SHOPS, salt), facing));
+      g.add(wallStrip(P, o, 4, H, pickOf(seg, FACADES, salt + 1), facing));
+    } else g.add(wallStrip(P, o, base, H, pickOf(seg, FLATS, salt + 2), facing));
+  }
+  // 난간 기둥 (여러 구간이 같이 씀)
+  const postGeo = new THREE.BoxGeometry(0.08, 1, 0.08).translate(0, 0.5, 0);
+  postGeo.userData.shared = true;
+  // 건너편 차도 · 인도 · 건물 (도심 · 은행나무길 공통)
+  function farStreet(seg, g, out, { paving, tree }) {
+    const P = seg.points;
+    g.add(flatStrip(P, 5.72, 5.82, -0.137, M.yellowLine));
+    g.add(flatStrip(P, 5.9, 6.0, -0.137, M.yellowLine));
+    g.add(boxStrip(P, 9.2, 9.38, -0.14, 0, M.curb, { castShadow: false }));
+    g.add(flatStrip(P, 9.38, 12.4, 0, paving));
+    buildingRow(seg, g, 12.4, -1, { h: [10, 20], salt: 1 });
+    g.add(flatStrip(P, 12.4, 26, 0, M.asphalt, { receiveShadow: false }));
+    buildingRow(seg, g, 26, -1, { shop: false, h: [22, 38], salt: 3 });
+    const p = at(seg, 6, 10.7);
+    g.add(makeTree(tree, p.x, p.z, 0, out));
+  }
 
   // 나무줄기 · 가지 (UV를 미터 단위로)
   const cylCache = new Map();
@@ -153,10 +191,11 @@ export function createWorldKit(models, quality) {
         const g = out.group, P = seg.points;
         g.add(flatStrip(P, -2.3, 2.3, 0, M.paving));
         g.add(boxStrip(P, 2.3, 2.48, -0.14, 0.02, M.curb, { castShadow: false }));
-        g.add(flatStrip(P, 2.48, 6.5, -0.14, M.asphalt));
+        g.add(flatStrip(P, 2.48, 9.2, -0.14, M.asphalt));
         if (!seg.bare) {
           g.add(boxStrip(P, -2.3, -2.95, 0, 0.46, M.curb));
-          g.add(wallStrip(P, -2.95, 0.46, 6, M.facade, 1, { castShadow: true }));
+          buildingRow(seg, g, -2.95, 1, { base: 0.46, h: [10, 18] });
+          farStreet(seg, g, out, { paving: M.paving, tree: 'plane' });
           for (const s of [3, 9]) treePit(seg, s, 1.55, 'plane', g, out);
           if (seg.id % 3 === 0) { const p = at(seg, 6, 2.0); const h = prop('hydrant', p.x, p.z, 0, p.h + Math.PI / 2); if (h) { g.add(h); seg.obstacles.push({ x: p.x, z: p.z, r: 0.28 }); } }
           if (seg.id % 2 === 0) { const p = at(seg, 1.2, -2.0); const c = prop('trash', p.x, p.z, 0, p.h); if (c) { g.add(c); seg.obstacles.push({ x: p.x, z: p.z, r: 0.38 }); } }
@@ -176,10 +215,14 @@ export function createWorldKit(models, quality) {
         const g = out.group, P = seg.points;
         g.add(flatStrip(P, -2.3, 2.3, 0, M.redpaver));
         g.add(boxStrip(P, 2.3, 2.48, -0.14, 0.02, M.curb, { castShadow: false }));
-        g.add(flatStrip(P, 2.48, 6.5, -0.14, M.asphalt));
+        g.add(flatStrip(P, 2.48, 9.2, -0.14, M.asphalt));
         if (!seg.bare) {
           g.add(boxStrip(P, -2.3, -2.9, 0, 0.42, M.curb));
-          g.add(flatStrip(P, -2.9, -6, 0.42, M.grass));
+          g.add(flatStrip(P, -2.9, -8.6, 0.42, M.grass));
+          g.add(boxStrip(P, -8.6, -9.0, 0, 1.2, M.stone));
+          g.add(flatStrip(P, -9.0, -12, 0.42, M.grass, { receiveShadow: false }));
+          buildingRow(seg, g, -12, 1, { shop: false, h: [15, 28], base: 0.42, salt: 2 });
+          farStreet(seg, g, out, { paving: M.redpaver, tree: 'ginkgo' });
           for (const s of [2, 8]) treePit(seg, s, 1.55, 'ginkgo', g, out);
           for (const s of [5, 11]) g.add(makeTree('ginkgo', at(seg, s, -4.2).x, at(seg, s, -4.2).z, 0.42, out));
         }
@@ -226,12 +269,29 @@ export function createWorldKit(models, quality) {
         g.add(flatStrip(P, -1.45, 1.45, 0, M.parkpath));
         g.add(boxStrip(P, 1.45, 1.55, -0.02, 0.025, M.curb, { castShadow: false }));
         g.add(boxStrip(P, -1.45, -1.55, -0.02, 0.025, M.curb, { castShadow: false }));
-        g.add(flatStrip(P, 1.55, 11, -0.02, M.grass));
+        g.add(flatStrip(P, 1.55, 7.6, -0.02, M.grass));
         g.add(flatStrip(P, -1.55, -11, -0.02, M.grass));
         const ground = () => -0.02;
+        // 왼쪽: 난간 너머 강 (돌 둑 → 물 → 건너편 둑 · 덤불 · 아파트)
+        g.add(flatStrip(P, 7.6, 9.6, -0.02, M.stone, { yB: -0.95 }));
+        g.add(flatStrip(P, 9.6, 30, -0.9, M.water, { receiveShadow: false }));
         if (!seg.bare) {
+          g.add(boxStrip(P, 7.36, 7.46, 0.9, 0.98, M.rail));
+          for (let s = 0; s < SEG_LEN; s += 2) {
+            const p = at(seg, s, 7.41), post = new THREE.Mesh(postGeo, M.rail);
+            post.position.set(p.x, -0.02, p.z); post.rotation.y = p.h; post.castShadow = true;
+            g.add(post);
+          }
+          g.add(flatStrip(P, 30, 32, -0.9, M.stone, { yB: 0, receiveShadow: false }));
+          g.add(flatStrip(P, 32, 40, 0, M.grass, { receiveShadow: false }));
+          g.add(boxStrip(P, 34, 36.5, 0, 1.8, M.hedge, { castShadow: false }));
+          buildingRow(seg, g, 40, -1, { shop: false, h: [20, 40], salt: 4 });
+          // 오른쪽: 나무 숲 → 아파트
+          g.add(flatStrip(P, -11, -24, -0.02, M.grass, { receiveShadow: false }));
+          for (let k = 0; k < 2; k++) { const p = at(seg, rand(0, SEG_LEN), -rand(9, 15)); g.add(makeTree('park', p.x, p.z, -0.02, out)); }
+          buildingRow(seg, g, -24, 1, { shop: false, h: [18, 34], salt: 5 });
           for (let k = 0; k < 4; k++) {
-            const side = k % 2 ? 1 : -1, s = rand(0, SEG_LEN), o = side * rand(3, 8);
+            const side = k % 2 ? 1 : -1, s = rand(0, SEG_LEN), o = side > 0 ? rand(3, 6.4) : -rand(3, 8);
             const p = at(seg, s, o);
             g.add(makeTree('park', p.x, p.z, -0.02, out));
           }
@@ -259,5 +319,10 @@ export function createWorldKit(models, quality) {
     return disc;
   }
 
-  return { zones, buildPlaza, materials: M };
+  // 매 프레임: 물결 흐르기
+  function update(time) {
+    M.water.normalMap.offset.set(time * 0.012, time * 0.03);
+  }
+
+  return { zones, buildPlaza, materials: M, update };
 }

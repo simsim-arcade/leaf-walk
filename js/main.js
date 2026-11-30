@@ -33,7 +33,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 setRenderer(renderer);
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0xbdb19c, 16, 44);
+scene.fog = new THREE.Fog(0xbdb19c, 18, 62);
 const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.05, 120);
 camera.rotation.order = 'YXZ';
 const SUN_DIR = new THREE.Vector3(-0.55, 1, 0.35).normalize();
@@ -85,7 +85,9 @@ async function init() {
   body = new Body(scene, { person: personModel, color: personTex('color', true), normal: personTex('normal') });
   body.onLand = (pos, side) => land(pos, 1, FOOT_RADIUS, side); // 발이 디딜 때마다 그 자리 낙엽을 밟음
 
-  route = new Route(kit.zones, { onCreate: buildSegment, onDispose: disposeSegment });
+  const params = new URLSearchParams(location.search);
+  route = new Route(kit.zones, { onCreate: buildSegment, onDispose: disposeSegment, startZone: params.has('debug') ? params.get('zone') : 'city' });
+  if (params.has('debug')) window.__leaf = { player, route, scene };
   route.player = player;
   input = new Input(canvas, { isTouch, joystick: document.getElementById('joystick'), onStomp: stomp, onPauseChange: setPaused });
   ready = true;
@@ -260,6 +262,7 @@ function frame() {
     route.update(player);
     updateWind(dt);
     leaves.update(dt, time);
+    kit.update(time);
     if (ambience) {
       const p = route.project(player.x, player.z);
       ambience.update(dt, route.current.zone, wind.value, -0.6);

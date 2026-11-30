@@ -3,7 +3,7 @@ import * as THREE from 'three';
 
 export const SEG_LEN = 12;
 const STEP = 0.5;
-const AHEAD = 4;     // 플레이어 앞으로 미리 만들어 둘 구간 수
+const AHEAD = 5;     // 플레이어 앞으로 미리 만들어 둘 구간 수
 const BEHIND = 2;    // 뒤에 남겨 둘 구간 수
 export const PLAZA_RADIUS = 4.6;
 
@@ -23,13 +23,13 @@ function sampleSegment(x, z, h, curvature) {
 }
 
 export class Route {
-  constructor(zones, { onCreate, onDispose }) {
+  constructor(zones, { onCreate, onDispose, startZone = 'city' }) {
     this.zones = zones;           // { id: zoneConfig }
     this.onCreate = onCreate;
     this.onDispose = onDispose;
     this.segments = [];
     this.current = null;
-    const first = this.addSegment(null, { zone: 'city', zoneLeft: rand(70, 110), x: 0, z: 6, h: 0, curvature: 0 });
+    const first = this.addSegment(null, { zone: zones[startZone] ? startZone : 'city', zoneLeft: rand(70, 110), x: 0, z: 6, h: 0, curvature: 0 });
     this.current = first;
     this.grow();
   }

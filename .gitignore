@@ -3,3 +3,7 @@ node_modules/
 .vercel/
 .env*
 .vercel
+
+# 화면 녹화 · 영상
+*.mov
+*.mp4
