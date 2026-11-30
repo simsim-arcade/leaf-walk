@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { manager, setRenderer, tex, loadModel, loadFBX, loadHDR, loadJSON, extractPart } from './assets.js';
 import { Route } from './world/route.js';
 import { createWorldKit } from './world/zones.js';
+import { t, setLang, onLang, applyStatic } from './i18n.js';
 import { LeafSystem, GRADES } from './leaves.js';
 import { Body } from './body.js';
 import { AudioEngine } from './audio/crunch.js';
@@ -44,7 +45,10 @@ sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
 scene.add(sun, sun.target);
 
 const startBtn = document.getElementById('startBtn');
-manager.onProgress = (_, loaded, total) => { if (!ready) startBtn.textContent = `불러오는 중… ${Math.round(loaded / total * 100)}%`; };
+// 시작 버튼 글자: 상태(불러오는 중 · 시작 · 계속 · 실패)를 기억해 두고 언어가 바뀌면 다시 씀
+let btnState = { key: 'loading' };
+function setBtn(key, vars) { btnState = { key, vars }; startBtn.textContent = t(key, vars); }
+manager.onProgress = (_, loaded, total) => { if (!ready) setBtn('loadingPct', { n: Math.round(loaded / total * 100) }); };
 
 // ── 상태 ──
 const player = { x: 0, z: 3.5, yaw: 0, pitch: -0.95, groundY: 0, bobY: 0, dist: 0, nextStep: STEP, phase: 0 };
@@ -86,7 +90,7 @@ async function init() {
   input = new Input(canvas, { isTouch, joystick: document.getElementById('joystick'), onStomp: stomp, onPauseChange: setPaused });
   ready = true;
   startBtn.disabled = false;
-  startBtn.textContent = '산책 시작';
+  setBtn('start');
 }
 
 function assembleBench(benchScene) {
@@ -225,7 +229,8 @@ function setPaused(value) {
   input.enabled = !paused;
   if (paused) input.showCursor();
   intro.classList.toggle('hide', !paused);
-  if (paused) { startBtn.textContent = '계속 걷기'; input.keys.clear(); }
+  document.body.classList.toggle('walking', !paused);
+  if (paused) { setBtn('resume'); input.keys.clear(); }
 }
 startBtn.addEventListener('click', () => {
   if (!audio) { audio = new AudioEngine(); ambience = new Ambience(audio); }
@@ -234,7 +239,7 @@ startBtn.addEventListener('click', () => {
   setPaused(false);
   document.getElementById('hud').hidden = false;
   const hint = document.getElementById('hint');
-  if (isTouch) { document.getElementById('joystick').hidden = false; hint.textContent = '왼쪽 스틱으로 걷기 · 화면 끌어서 둘러보기 · 톡 쳐서 꾹 밟기'; }
+  if (isTouch) { document.getElementById('joystick').hidden = false; hint.dataset.i18n = 'hintTouch'; hint.textContent = t('hintTouch'); }
   else input.hideCursor();
   clearTimeout(hint.timer); hint.classList.remove('fade');
   hint.timer = setTimeout(() => hint.classList.add('fade'), 7000);
@@ -263,5 +268,11 @@ function frame() {
   updateCamera(dt);
   renderer.render(scene, camera);
 }
-init().catch(error => { console.error(error); startBtn.textContent = '불러오기 실패 — 새로고침해 주세요'; });
+init().catch(error => { console.error(error); setBtn('loadFail'); });
+
+// ── 언어 ──
+document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
+onLang(() => { startBtn.textContent = t(btnState.key, btnState.vars); });
+applyStatic();
+setBtn(btnState.key);
 frame();

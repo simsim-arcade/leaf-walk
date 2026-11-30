@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#2a211a">
   <title>바스락 — 가을 인도 낙엽 밟기</title>
   <meta name="description" content="가을 인도를 걸으며 낙엽을 밟는 1인칭 산책 게임">
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
@@ -14,20 +14,24 @@
 
   <div id="hud" hidden>
     <div class="crosshair" id="crosshair" hidden></div>
-    <p class="hint" id="hint">WASD 걷기 · 끌어서 둘러보기 · 클릭으로 꾹 밟기 · Shift 빨리 걷기 · ESC 일시정지</p>
+    <p class="hint" id="hint" data-i18n="hintDesktop">WASD 걷기 · 끌어서 둘러보기 · 클릭으로 꾹 밟기 · Shift 빨리 걷기 · ESC 일시정지</p>
     <div class="joystick" id="joystick" hidden><i></i></div>
+  </div>
+
+  <div class="lang" role="group" aria-label="Language">
+    <button data-lang="ko">한국어</button><button data-lang="en">EN</button>
   </div>
 
   <section id="intro" class="overlay">
     <div class="card">
       <p class="eyebrow">AUTUMN SIDEWALK</p>
-      <h1>바스락</h1>
-      <p class="lede">가을 인도를 걸으며 낙엽을 밟아 보세요.<br>어떤 잎이 제일 바삭할지는 밟아 봐야 알아요.</p>
-      <p class="sound">🎧 소리를 켜고 하면 훨씬 좋아요</p>
+      <h1 data-i18n="title">바스락</h1>
+      <p class="lede" data-i18n-html="lede">가을 인도를 걸으며 낙엽을 밟아 보세요.<br>어떤 잎이 제일 바삭할지는 밟아 봐야 알아요.</p>
+      <p class="sound" data-i18n="sound">🎧 소리를 켜고 하면 훨씬 좋아요</p>
       <button id="startBtn" disabled>불러오는 중…</button>
     </div>
   </section>
 
-  <script type="module" src="js/main.js?v=9"></script>
+  <script type="module" src="js/main.js?v=10"></script>
 </body>
 </html>

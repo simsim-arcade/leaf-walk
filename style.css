@@ -28,3 +28,9 @@ h1 { margin: 0; font-size: clamp(64px, 16vw, 104px); line-height: 1; letter-spac
 .pop.super { font-size: 34px; color: #ffc65c; }
 .pop.soggy { font-size: 17px; color: #b9c4c9; font-style: italic; }
 @keyframes pop { 0% { opacity: 0; transform: translate(-50%, -30%) scale(.7); } 15% { opacity: 1; transform: translate(-50%, -60%) scale(1.06); } 100% { opacity: 0; transform: translate(-50%, -150%) scale(1); } }
+
+.lang { position: fixed; top: calc(12px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); z-index: 20; display: flex; padding: 3px; border-radius: 999px; background: rgba(20, 16, 12, .45); backdrop-filter: blur(8px); transition: opacity .4s; }
+.lang button { padding: 6px 11px; border: 0; border-radius: 999px; background: transparent; color: #d8ccb9; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.lang button.on { background: var(--paper); color: var(--ink); }
+/* 걷는 중에는 숨기고, 시작 화면 · 일시정지 때만 보임 */
+body.walking .lang { opacity: 0; pointer-events: none; }
